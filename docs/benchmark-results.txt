@@ -1,0 +1,39 @@
+Solar System Simulator - physics benchmarks
+Runtime 8.0.32, 2 logical processors, high-resolution timer
+
+1. THE SOLAR SYSTEM AS SHIPPED (Velocity Verlet, all pairs interact)
+   27 bodies (Sun, 8 planets, 18 moons), 351 pairs: 385,206 integration steps per second (2596 ns per step)
+    9 bodies (Sun, 8 planets), 36 pairs: 3,452,855 integration steps per second
+
+   Speed preset   step used (s)   steps per frame   CPU time per frame   share of a 16.7 ms frame
+   1s/s           55.1            0.0               0.000 ms             0.0 %
+   1min/s         55.1            0.0               0.000 ms             0.0 %
+   1h/s           55.1            1.1               0.003 ms             0.0 %
+   1d/s           55.1            26.1              0.068 ms             0.4 %
+   1mo/s          131.6           333.0             0.864 ms             5.2 %
+   1y/s           248.0           2,120.9           5.506 ms             33.0 %
+
+2. SCALING OF ONE GRAVITY EVALUATION (synthetic bodies on circular orbits)
+   bodies   pairs     time / evaluation   ns / pair   time vs previous row
+   10       45        274.4 ns            6.10        
+   27       351       2.03 us             5.79        7.41x
+   50       1,225     6.61 us             5.40        3.25x
+   100      4,950     28.14 us            5.68        4.25x
+   200      19,900    119.78 us           6.02        4.26x
+   400      79,800    469.09 us           5.88        3.92x
+   800      319,600   1.91 ms             5.99        4.08x
+   1600     1,279,200 7.26 ms             5.68        3.79x
+
+3. COST OF INCLUDING EVERY GRAVITATIONAL INTERACTION (27 bodies, one gravity evaluation)
+   what is included                                        pair terms  time          relative
+   every body pulls every other body (shipped)             702         1.88 us       1.00x
+   only the Sun pulls (ExertsGravity=false on the rest)    26          1.34 us       0.71x
+   Sun and planets only (no moons in the world)            72          212.0 ns      0.11x
+
+   The larger cost of moons is the time step, not the force count: with moons the step must shrink to resolve Phobos'
+   7.7 h orbit (see section 1), so one simulated year needs many more steps.
+
+4. ALLOCATIONS IN THE SIMULATION LOOP (bytes on the managed heap)
+   100,000 integration steps: 0 bytes allocated (0.000 bytes per step)
+   garbage collections during another 100,000 steps: 0
+

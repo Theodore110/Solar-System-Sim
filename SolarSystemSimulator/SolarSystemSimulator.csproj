@@ -1,0 +1,24 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <RootNamespace>SolarSystemSimulator</RootNamespace>
+    <AssemblyName>SolarSystemSimulator</AssemblyName>
+    <LangVersion>latest</LangVersion>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <AllowUnsafeBlocks>false</AllowUnsafeBlocks>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- Cross-platform OpenGL backend. Resolves to the newest stable 3.8.x release. -->
+    <PackageReference Include="MonoGame.Framework.DesktopGL" Version="3.8.*" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Physics and celestial bodies live in the MonoGame-free core library (added in Stage 2). -->
+    <ProjectReference Include="..\SolarSystemSimulator.Core\SolarSystemSimulator.Core.csproj" />
+  </ItemGroup>
+
+</Project>

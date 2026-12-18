@@ -1,0 +1,78 @@
+# Architecture
+
+## Two assemblies, one rule
+
+```
+SolarSystemSimulator.Core   (net8.0, no MonoGame)      <-- all decisions, all physics, all tests
+        ^                ^                ^
+        |                |                |
+SolarSystemSimulator   Tests (xUnit)   Benchmarks       <-- the window, the checks, the measurements
+(MonoGame DesktopGL)
+```
+
+**The rule:** if code *decides* something (what a click selects, how far the camera stands, which button is enabled, how a number is printed, what the
+physics does), it is in Core and has tests. The MonoGame project only reads the keyboard and mouse, asks Core what to do, and draws the answer.
+
+## Core, folder by folder
+
+| Folder | What it holds |
+|---|---|
+| `Physics/` | `Vector3d` (double-precision vector), `PhysicsConstants`, `GravitySolver` (Newtonian pair forces, potential energy), `IIntegrator` with `VelocityVerletIntegrator` and `ExplicitEulerIntegrator`, `PhysicsWorld` (bodies, time stepping, reset), `OrbitalMechanics` and `KeplerElements` (orbit set-up and analytic checks), `ConservationMonitor`, `RevolutionCounter`, `EclipticFrame` |
+| `CelestialBodies/` | `CelestialBody` and its subclasses `Star`, `Planet`, `Moon`; `SolarSystem` (the assembled system); `SolarSystemFactory` (builds it from the data) |
+| `Data/` | Published measured values (planets, Sun, moons, rings) |
+| `Simulation/` | `SimulationClock` (speed), `StepPolicy`, `StepBudget`, `SimulationController` (start, pause, step, reset, failure handling), `SpeedParser`, `LineEditor`, `TimeFormat` |
+| `Trajectories/` | `TrailBuffer`/`TrailRecorder` (bounded history of simulated positions), `OrbitPath` (predicted curve), `OrbitReport`, `IsolationFilter` |
+| `Navigation/` | `CameraRig` (smooth camera), `BodyPicker`, `ClickDetector`, `BodyNavigator`, `FocusFraming` |
+| `Information/` | `BodyInfoBuilder` and `BodyInfo`: the rows of the information panel with their [M]/[S]/[~] tags |
+| `UserInterface/` | Layout and logic of buttons, HUD text, panel placement, text wrapping |
+| `Visualization/` | Display scaling, projection, texture and starfield generators, label layout, bitmap font, lighting model |
+
+## The MonoGame project
+
+| Folder / file | What it does |
+|---|---|
+| `Program.cs` | Entry point |
+| `Game1.cs` | Owns the `SimulationController`, camera, recorder and renderers; the Update / Draw loop; keyboard handling |
+| `Camera/` | `Camera3D` (view and projection matrices, camera-relative rendering) and `CameraController` (mouse input) |
+| `Rendering/` | Sphere and ring meshes, planet, sun glow, starfield, orbit lines (`LineBatch`), lighting, blend states, texture upload |
+| `UI/` | Text, control panel, information panel, body labels, selection brackets |
+
+## One frame
+
+```
+Update(gameTime):
+  1. read keyboard and mouse            (Game1.HandleKeys, CameraController)
+  2. controller.Update(real seconds)    -> PhysicsWorld.Advance(simulated seconds)
+                                           -> N small steps -> TrailRecorder samples each step
+  3. camera rig follows the focused body (real time, works while paused)
+  4. picking / hover (ScreenProjector + BodyPicker)
+Draw(gameTime):
+  starfield -> orbit lines -> planets (lit by the Sun) -> rings -> glow -> vectors -> labels -> panels
+```
+
+Rendering and physics are decoupled: the physics advances by simulated time derived from real elapsed time and the chosen speed, regardless of whether the window
+runs at 30, 60 or 144 frames per second.
+
+## Differences from the suggested project structure
+
+The specification (section 12) suggests a single game project containing `Physics/`, `CelestialBodies/`, `Rendering/`, `Camera/`, `UI/`, `Data/` and a Tests project, and allows changes if
+they are justified. The folders exist with the same names, but they are divided between two assemblies:
+
+| Suggested | Here | Why |
+|---|---|---|
+| `Physics/`, `CelestialBodies/`, `Data/` in the game project | In `SolarSystemSimulator.Core` | The physics must be testable and must never mix with float/scaled display values. A library with no MonoGame reference makes that impossible to violate: it cannot even see `Vector3`. It also lets the tests run without a graphics device. |
+| `Camera/` | Rules in `Core/Navigation`, matrices and mouse in `SolarSystemSimulator/Camera` | The camera's *behaviour* (glide, zoom limits, clicks) is tested; only the matrices need MonoGame. |
+| `UI/SimulationHUD`, `BodyInfoPanel`, `SimulationControls` | Logic in `Core/UserInterface`, `Core/Information`, `Core/Simulation`; drawing in `SolarSystemSimulator/UI` (`ControlPanelRenderer`, `InfoPanelRenderer`, `TextRenderer`) | Same reason: what the HUD says and which button is enabled is tested; drawing is not. |
+| `Rendering/` | Mostly in the game project; texture, starfield, ring and font *generators* in `Core/Visualization` | Pure pixel and number generation is testable without a GPU. |
+| `Content/` (assets) | Not used | All textures and the font are generated by code, so there is no content pipeline to configure and nothing to lose. |
+| One Tests project | `SolarSystemSimulator.Tests` | As suggested. |
+| (not suggested) | `SolarSystemSimulator.Benchmarks` | Measures performance (section 10) reproducibly. |
+
+## Key design decisions
+
+* **Physics in SI doubles, display in scaled floats.** The conversion is in one place (`VisualizationScale`) and is one-way: the renderer never feeds anything back to the physics.
+* **The step depends on the speed, not on the computer.** The same speed always gives the same simulation; if the computer is too slow the simulation advances less time per frame
+  rather than taking larger steps.
+* **No allocation in the loop.** Bodies, vectors (structs), the solver and trail buffers are preallocated; the main loop allocates 0 bytes (tested, see Performance.md).
+* **Failure is visible.** A numerical failure pauses the simulation and says why instead of drawing garbage.
+* **State is reproducible.** Reset restores exact initial conditions; replaying gives identical positions (tested).

@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Console program that MEASURES the cost of the physics (steps per second, scaling with body count, allocations).
+    It uses only the Core library, so it needs no graphics. Always run it in the Release configuration (see docs/Performance.md for the exact command).
+  -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <RootNamespace>SolarSystemSimulator.Benchmarks</RootNamespace>
+    <LangVersion>latest</LangVersion>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\SolarSystemSimulator.Core\SolarSystemSimulator.Core.csproj" />
+  </ItemGroup>
+
+</Project>

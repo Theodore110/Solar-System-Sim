@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Simulation core: vectors, celestial bodies and the gravity engine.
+    Deliberately has NO dependency on MonoGame so it can be unit-tested (and compiled)
+    without a graphics stack, and so physics values (double, SI units) never mix with
+    render values (float, scaled).
+  -->
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <AssemblyName>SolarSystemSimulator.Core</AssemblyName>
+    <RootNamespace>SolarSystemSimulator</RootNamespace>
+    <LangVersion>latest</LangVersion>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+  </PropertyGroup>
+
+</Project>
